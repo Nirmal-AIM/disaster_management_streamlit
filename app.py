@@ -1,11 +1,12 @@
 """
 app.py  –  DisasterBot (Professional Light Edition)
-A high-end, clean Streamlit chatbot powered by Groq Llama 3.3 + FAISS RAG.
+A high-end, clean Streamlit chatbot powered by Groq GPT-OSS 120B + FAISS RAG.
 Designed with enterprise-grade professional aesthetics for disaster awareness.
 """
 
 import os
 import time
+from html import escape
 import streamlit as st
 from dotenv import load_dotenv
 from groq import Groq
@@ -17,12 +18,12 @@ load_dotenv()
 GROQ_API_KEY   = os.getenv("GROQ_API_KEY", "")
 INDEX_PATH     = "faiss_index"
 EMBED_MODEL    = "sentence-transformers/all-MiniLM-L6-v2"
-GROQ_MODEL     = "llama-3.3-70b-versatile"
+GROQ_MODEL     = "openai/gpt-oss-120b"
 TOP_K_DOCS     = 5
 
 SYSTEM_PROMPT = """You are DisasterBot, a professional AI assistant for public disaster preparedness.
 Structure your answers clearly using headers, bullet points, and numbered lists.
-Maintain a calm, authoritative, and helpful tone.
+Use the supplied reference context; if it does not answer the question, say so. Use plain text with short paragraphs and bullet points. This is educational information, not emergency or professional advice.
 """
 
 QUICK_PROMPTS = [
@@ -270,8 +271,8 @@ st.markdown("""
 <div class="hero-container">
     <div class="hero-title">DisasterBot AI</div>
     <div class="hero-sub">
-        Expert emergency response procedures and preparedness guidelines. 
-        Powered by high-performance Llama 3 models and specialized knowledge indexing.
+        Educational disaster preparedness guidance retrieved from reference documents.
+        Powered by GPT-OSS 120B on Groq and FAISS. Not an emergency service.
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -295,24 +296,21 @@ if not st.session_state.messages:
     """, unsafe_allow_html=True)
 else:
     for msg in st.session_state.messages:
-        content = msg["content"].replace("\n", "<br>")
+        content = escape(msg["content"]).replace("\n", "<br>")
         role_class = "user-bubble" if msg["role"] == "user" else "bot-bubble"
         label = "YOU" if msg["role"] == "user" else "DISASTERBOT"
         
         source_html = ""
         if msg.get("sources"):
-            tags = " • ".join(msg["sources"])
+            tags = " • ".join(escape(source) for source in msg["sources"])
             source_html = f'<div class="ref-box"><b>REFERENCE:</b> {tags}</div>'
             
-        st.markdown(f"""
-        <div class="msg-row">
-            <div class="msg-bubble {role_class}">
-                <div style="font-size:0.65rem; font-weight:700; opacity:0.7; margin-bottom:0.6rem; letter-spacing:0.05em;">{label}</div>
-                {content}
-                {source_html}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="msg-row"><div class="msg-bubble {role_class}">'
+            f'<div style="font-size:0.65rem; font-weight:700; opacity:0.7; margin-bottom:0.6rem; letter-spacing:0.05em;">{label}</div>'
+            f'{content}{source_html}</div></div>',
+            unsafe_allow_html=True,
+        )
 
 # Chat Input
 query = st.chat_input("Ask a preparedness question...")
